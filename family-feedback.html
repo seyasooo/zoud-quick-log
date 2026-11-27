@@ -122,6 +122,8 @@
 
 <script>
 (function () {
+  document.getElementById("app").innerHTML = '<div class="card status-screen"><h1>Family surveys are being configured</h1><p>This independent copy is not yet accepting family responses.</p></div>';
+  return;
   if (!window.QuickLogConnection.ready) return;
   var fetch = window.QuickLogConnection.fetch;
   "use strict";

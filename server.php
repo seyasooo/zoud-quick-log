@@ -91,6 +91,14 @@ $url = 'https://api.airtable.com/v0/' . rawurlencode($config['base_id']) . '/' .
 if (isset($parts[1])) $url .= '/' . $parts[1];
 if ($query !== '') $url .= '?' . $query;
 $ch = curl_init($url);
+// Airtable limits each base to five requests per second across all callers.
+$pace = fopen($privateDir.'/airtable-pace', 'c+');
+if (!$pace || !flock($pace, LOCK_EX)) reply(503, ['error'=>'Database pacing unavailable']);
+$last = (float)stream_get_contents($pace);
+$delay = max(0, 0.27 - (microtime(true) - $last));
+if ($delay > 0) usleep((int)($delay * 1000000));
+ftruncate($pace,0); rewind($pace); fwrite($pace,(string)microtime(true)); fflush($pace);
+flock($pace,LOCK_UN); fclose($pace);
 $opts = [CURLOPT_RETURNTRANSFER=>true, CURLOPT_CUSTOMREQUEST=>$method, CURLOPT_CONNECTTIMEOUT=>10, CURLOPT_TIMEOUT=>30, CURLOPT_FOLLOWLOCATION=>false, CURLOPT_PROTOCOLS=>CURLPROTO_HTTPS, CURLOPT_HTTPHEADER=>['Authorization: Bearer '.$config['airtable_token'],'Content-Type: application/json']];
 if (in_array($method,['POST','PATCH'],true)) $opts[CURLOPT_POSTFIELDS]=json_encode(requestBody());
 curl_setopt_array($ch, $opts);

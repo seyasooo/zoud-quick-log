@@ -168,6 +168,7 @@
 </style>
 <script src="./config.js"></script>
 <script src="./connection.js"></script>
+<style>#sl-lock,#sl-changecode,[data-reset]{display:none!important}</style>
 </head>
 <body>
 <div class="shell" id="shell">
@@ -265,8 +266,9 @@
 <div class="toast" id="toast" role="status"></div>
 
 <script>
-(function () {
+(async function () {
   if (!window.QuickLogConnection.ready) return;
+  var signedInUser = await window.QuickLogConnection.start();
   var fetch = window.QuickLogConnection.fetch;
   "use strict";
 
@@ -498,7 +500,7 @@
 
 
   function personHash(name, code) { return simpleHash(name + "|" + code); }
-  function isAuthed(st) { return !!st && (odEdit || (!!st.hash && lsGet("zoud_independent_sl_auth_" + st.name) === st.hash)); }
+  function isAuthed(st) { return !!st && signedInUser.role === "administrator"; }
   function freshHash(st) {
     return atRequest("GET", AIRTABLE_BASE, TABLES.staffDirectory, { path: "/" + st.rid }).then(function (r) { st.hash = (r.fields && r.fields.sessionLogCodeHash) || ""; return st.hash; });
   }
@@ -886,6 +888,12 @@
 
     ["admin"].forEach(function (w) { var h = codeHash(w); unlocked[w] = !!h && ssGet("zoud_independent_sl_unlock_" + w) === h; });
   }
+  function wireGate(which, rerender) {
+    unlocked[which]=signedInUser.role==='administrator';
+    var p=GATE[which].prefix;
+    [p+'-lock',p+'-change'].forEach(function(id){if($(id))$(id).hidden=true;});
+  }
+  function restoreUnlocks(){unlocked.admin=signedInUser.role==='administrator';}
   function monthOptions() {
     var out = [], m = TODAY.slice(0, 7);
     for (var i = 0; i < 6; i++) { out.push('<option value="' + m + '">' + monthLabel(m) + (i === 0 ? " (in progress)" : "") + "</option>"); m = prevMonth(m); }
